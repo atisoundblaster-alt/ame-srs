@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AmE SRS" />
+  <meta name="theme-color" content="#0A0E17" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>AmE Vocabulary SRS (A2-B2)</title>
+  <style>
+    :root {
+      --bg: #0A0E17; --surface: #141B29; --surface-2: #1C2538; --border: #253147;
+      --text: #F8FAFC; --text-muted: #94A3B8; --accent: #38BDF8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --again: #EF4444; --again-bg: rgba(239, 68, 68, 0.15);
+      --hard: #F59E0B; --hard-bg: rgba(245, 158, 11, 0.15);
+      --good: #10B981; --good-bg: rgba(16, 185, 129, 0.15);
+      --easy: #3B82F6; --easy-bg: rgba(59, 130, 246, 0.15);
+      --warn-bg: #3B1519; --warn-border: #7F1D1D; --warn-text: #FCA5A5;
+      --safe-top: max(16px, env(safe-area-inset-top));
+      --safe-bottom: max(16px, env(safe-area-inset-bottom));
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, textarea, select { user-select: text; font-family: inherit; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background-color: var(--bg); color: var(--text); font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    #app {
+      display: flex; flex-direction: column; height: 100dvh; max-width: 480px;
+      margin: 0 auto; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); position: relative;
+    }
+    .view { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .view.active { display: flex; }
+    .scroll-area { flex: 1; overflow-y: auto; padding: 12px 18px 96px; -webkit-overflow-scrolling: touch; }
+    .header { padding: 8px 18px 12px; display: flex; justify-content: space-between; align-items: center; }
+    .header-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+    .badge-pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .hero-card { background: linear-gradient(145deg, #162033 0%, #111827 100%); border: 1px solid var(--border); border-radius: 22px; padding: 20px; margin-bottom: 16px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .stat-box { background: rgba(10, 14, 23, 0.65); border: 1px solid rgba(37, 49, 71, 0.7); border-radius: 14px; padding: 12px 8px; text-align: center; }
+    .stat-num { font-size: 24px; font-weight: 700; line-height: 1.1; }
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .filter-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); cursor: pointer; touch-action: manipulation; }
+    .chip.active { background: var(--accent); color: #06101D; border-color: var(--accent); }
+    .btn-primary { width: 100%; height: 58px; border-radius: 16px; border: none; background: var(--accent); color: #06101D; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; touch-action: manipulation; }
+    .btn-primary:disabled { background: var(--surface-2); color: var(--text-muted); cursor: default; }
+    .btn-secondary { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+    .study-top { padding: 6px 18px 10px; }
+    .study-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .icon-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .queue-counters { display: flex; gap: 10px; font-size: 13px; font-weight: 600; }
+    .q-new { color: var(--accent); } .q-lrn { color: var(--hard); } .q-rev { color: var(--good); }
+    .progress-track { width: 100%; height: 4px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s ease; }
+    .card-stage { flex: 1; padding: 6px 16px 12px; display: flex; flex-direction: column; overflow: hidden; }
+    .flashcard { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 26px; padding: 20px; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+    .card-meta-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .meta-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag-cefr { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .tag-pos { font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); padding: 3px 8px; border-radius: 6px; }
+    .tag-mode { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+    .audio-controls { display: flex; gap: 6px; }
+    .audio-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); height: 36px; padding: 0 11px; border-radius: 10px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .card-center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 10px 0; }
+    .headword { font-size: 32px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.2; margin-bottom: 6px; color: var(--text); }
+    .ipa { font-family: var(--font-mono); font-size: 16px; color: var(--text-muted); margin-bottom: 18px; }
+    .context-box { width: 100%; background: rgba(10, 14, 23, 0.55); border: 1px solid rgba(37, 49, 71, 0.8); border-radius: 16px; padding: 14px 16px; font-size: 18px; line-height: 1.45; color: #E2E8F0; }
+    .hl-word { color: var(--accent); font-weight: 700; }
+    .cloze-blank { display: inline-block; min-width: 72px; padding: 0 8px; border-bottom: 2px solid var(--accent); color: var(--accent); font-family: var(--font-mono); font-weight: 700; }
+    .card-divider { height: 1px; background: var(--border); margin: 16px 0; width: 100%; }
+    .back-section { text-align: left; }
+    .ru-main { font-size: 22px; font-weight: 700; color: #FFFFFF; margin-bottom: 6px; }
+    .en-def { font-size: 14px; color: var(--text-muted); line-height: 1.4; margin-bottom: 10px; }
+    .ru-context { font-size: 15px; color: #CBD5E1; font-style: italic; margin-bottom: 12px; }
+    .l1-alert { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin-bottom: 12px; }
+    .accordion-toggle { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .accordion-body { display: none; margin-top: 8px; padding: 12px; background: rgba(10, 14, 23, 0.6); border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+    .accordion-body.open { display: block; }
+    .meta-row { margin-bottom: 6px; } .meta-row strong { color: var(--text); }
+    .thumb-zone { padding: 4px 16px 8px; }
+    .reveal-row { display: flex; gap: 10px; }
+    .hint-btn { height: 58px; padding: 0 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+    .rating-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .rate-btn { height: 62px; border-radius: 16px; border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+    .rate-btn .r-time { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .rate-btn .r-name { font-size: 14px; font-weight: 700; }
+    .rate-btn .r-sub { font-size: 10px; opacity: 0.85; }
+    .rate-again { background: var(--again-bg); border-color: rgba(239, 68, 68, 0.35); color: var(--again); }
+    .rate-hard { background: var(--hard-bg); border-color: rgba(245, 158, 11, 0.35); color: var(--hard); }
+    .rate-good { background: var(--good-bg); border-color: rgba(16, 185, 129, 0.35); color: var(--good); }
+    .rate-easy { background: var(--easy-bg); border-color: rgba(59, 130, 246, 0.35); color: var(--easy); }
+    .tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: rgba(20, 27, 41, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--border); display: flex; padding: 8px 8px calc(6px + env(safe-area-inset-bottom)); z-index: 50; }
+    .tab-bar.hidden { display: none; }
+    .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600; padding: 4px 0; cursor: pointer; }
+    .tab-item.active { color: var(--accent); }
+    .tab-icon { font-size: 20px; line-height: 1; }
+    .search-input { width: 100%; height: 44px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; color: var(--text); font-size: 15px; margin-bottom: 12px; }
+    .dict-item { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    .dict-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .dict-word { font-size: 17px; font-weight: 700; }
+    .dict-ru { font-size: 14px; color: var(--text-muted); margin-top: 3px; }
+    .dict-sub { font-size: 12px; color: #64748B; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    .panel-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .level-row { margin-bottom: 12px; }
+    .level-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+    .bar-bg { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--good); border-radius: 999px; }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(37, 49, 71, 0.5); font-size: 14px; }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-input { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 14px; max-width: 170px; }
+    textarea.tsv-box { width: 100%; height: 90px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); padding: 10px; font-family: var(--font-mono); font-size: 11px; margin: 10px 0; resize: none; }
+    .toast { position: fixed; top: calc(var(--safe-top) + 8px); left: 50%; transform: translateX(-50%); background: #1E293B; border: 1px solid var(--accent); color: var(--text); padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; z-index: 100; display: none; text-align: center; max-width: 90%; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="toast" class="toast"></div>
+  <div id="view-today" class="view active">
+    <div class="header">
+      <div class="header-title">AmE Vocab SRS</div>
+      <span class="badge-pill" id="home-db-badge">IndexedDB • A2–B2</span>
+    </div>
+    <div class="scroll-area">
+      <div class="hero-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size: 14px; color: var(--text-muted);">План на сегодня (General American)</span>
+          <span id="sync-status" style="font-size: 11px; color: var(--good);">● Готово</span>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box"><div class="stat-num" id="stat-due-new" style="color: var(--accent);">0</div><div class="stat-label">Новых карт</div></div>
+          <div class="stat-box"><div class="stat-num" id="stat-due-lrn" style="color: var(--hard);">0</div><div class="stat-label">В работе</div></div>
+          <div class="stat-box"><div class="stat-num" id="stat-due-rev" style="color: var(--good);">0</div><div class="stat-label">Повторить</div></div>
+        </div>
+        <div class="filter-chips" id="deck-filters">
+          <button class="chip active" data-filter="ALL">Все (A2–B2)</button>
+          <button class="chip" data-filter="A2">Только A2</button>
+          <button class="chip" data-filter="B1">Только B1</button>
+          <button class="chip" data-filter="B2">Только B2</button>
+          <button class="chip" data-filter="PV">Фразовые глаголы</button>
+          <button class="chip" data-filter="TRAP">Ложные друзья</button>
+        </div>
+        <button class="btn-primary" id="btn-start-session">Загрузка базы...</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-study" class="view">
+    <div class="study-top">
+      <div class="study-nav">
+        <button class="icon-btn" id="btn-exit-study">✕ Завершить</button>
+        <div class="queue-counters"><span class="q-new" id="q-new-cnt">0</span><span class="q-lrn" id="q-lrn-cnt">0</span><span class="q-rev" id="q-rev-cnt">0</span></div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="session-progress"></div></div>
+    </div>
+    <div class="card-stage">
+      <div class="flashcard" id="flashcard-body">
+        <div class="card-meta-bar">
+          <div class="meta-tags"><span class="tag-cefr" id="c-cefr">B1</span><span class="tag-pos" id="c-pos">phr.v.</span><span class="tag-mode" id="c-mode">Рецепция</span></div>
+          <div class="audio-controls"><button class="audio-btn" id="btn-play-word">🔊 Слово</button><button class="audio-btn" id="btn-play-slow">0.8×</button></div>
+        </div>
+        <div class="card-center" id="card-front-content"></div>
+        <div id="card-back-content" style="display: none;">
+          <div class="card-divider"></div>
+          <div class="back-section">
+            <div class="ru-main" id="b-ru"></div>
+            <div class="en-def" id="b-def"></div>
+            <div class="ru-context" id="b-ru-ctx"></div>
+            <div class="l1-alert" id="b-l1-alert" style="display: none;"></div>
+            <button class="accordion-toggle" id="btn-toggle-meta"><span>Коллокации, регистр и корпус</span><span id="acc-arrow">▾</span></button>
+            <div class="accordion-body" id="b-meta-drawer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="thumb-zone">
+      <div class="reveal-row" id="zone-reveal"><button class="hint-btn" id="btn-hint" style="display: none;">Подсказка</button><button class="btn-primary" id="btn-show-answer">Показать ответ</button></div>
+      <div class="rating-grid" id="zone-ratings" style="display: none;">
+        <button class="rate-btn rate-again" data-grade="1"><span class="r-time" id="ivl-1">10м</span><span class="r-name">Again</span><span class="r-sub">Забыл</span></button>
+        <button class="rate-btn rate-hard" data-grade="2"><span class="r-time" id="ivl-2">12ч</span><span class="r-name">Hard</span><span class="r-sub">Трудно</span></button>
+        <button class="rate-btn rate-good" data-grade="3"><span class="r-time" id="ivl-3">3д</span><span class="r-name">Good</span><span class="r-sub">Норма</span></button>
+        <button class="rate-btn rate-easy" data-grade="4"><span class="r-time" id="ivl-4">7д</span><span class="r-name">Easy</span><span class="r-sub">Легко</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-dict" class="view">
+    <div class="header"><div class="header-title">Словарь базы</div><span class="badge-pill" id="dict-total-badge">0 записей</span></div>
+    <div class="scroll-area"><input type="search" class="search-input" id="dict-search" placeholder="Поиск: слово, перевод, leech, false_friend..." /><div id="dict-list"></div></div>
+  </div>
+
+  <div id="view-stats" class="view">
+    <div class="header"><div class="header-title">Прогресс FSRS</div><span class="badge-pill" id="stats-retention-badge">R: 88%</span></div>
+    <div class="scroll-area">
+      <div class="panel">
+        <div class="panel-title">Освоение лексики по уровням CEFR</div>
+        <div class="level-row"><div class="level-head"><span>A2</span><span id="lvl-a2-txt">0 / 0</span></div><div class="bar-bg"><div class="bar-fill" id="lvl-a2-bar" style="width: 0%;"></div></div></div>
+        <div class="level-row"><div class="level-head"><span>B1</span><span id="lvl-b1-txt">0 / 0</span></div><div class="bar-bg"><div class="bar-fill" id="lvl-b1-bar" style="width: 0%;"></div></div></div>
+        <div class="level-row"><div class="level-head"><span>B2</span><span id="lvl-b2-txt">0 / 0</span></div><div class="bar-bg"><div class="bar-fill" id="lvl-b2-bar" style="width: 0%;"></div></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Сводка памяти</div>
+        <div class="hero-stats" style="margin: 0;">
+          <div class="stat-box"><div class="stat-num" id="st-total-cards">0</div><div class="stat-label">Всего карт</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-mature-cards" style="color: var(--good);">0</div><div class="stat-label">Закреплено (S≥7д)</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-leech-cards" style="color: var(--again);">0</div><div class="stat-label">Пиявки</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-data" class="view">
+    <div class="header"><div class="header-title">База и настройки</div></div>
+    <div class="scroll-area">
+      <div class="panel">
+        <div class="panel-title">Параметры FSRS и речи</div>
+        <div class="setting-row"><span>Новых записей в день</span><input type="number" class="setting-input" id="set-new-limit" min="1" max="200" value="15" /></div>
+        <div class="setting-row"><span>Целевое удержание</span><select class="setting-input" id="set-retention"><option value="0.85">85%</option><option value="0.88" selected>88%</option><option value="0.90">90%</option><option value="0.92">92%</option></select></div>
+        <div class="setting-row"><span>Голос iOS (en-US)</span><select class="setting-input" id="set-voice"></select></div>
+        <div class="setting-row"><span>Автоозвучка</span><input type="checkbox" id="set-autoplay" checked style="width: 20px; height: 20px;" /></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Загрузка словаря (.tsv / .json)</div>
+        <input type="file" id="file-picker" accept=".tsv,.txt,.json" style="display: none;" />
+        <button class="btn-primary" id="btn-pick-file" style="height: 48px; font-size: 15px; margin-bottom: 10px;">📂 Выбрать файл (.tsv / .json)</button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button class="btn-secondary" id="btn-export-tsv">Выгрузить TSV</button>
+          <button class="btn-secondary" id="btn-export-json">Бэкап JSON</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Вставка строк TSV</div>
+        <textarea class="tsv-box" id="tsv-area" placeholder="Вставьте строки UTF-8 TSV (19 колонок через Tab)..."></textarea>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button class="btn-secondary" id="btn-import-tsv-text">Импорт из поля</button>
+          <button class="btn-secondary" id="btn-reset-all" style="color: var(--again);">Сброс прогресса</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tab-bar" id="bottom-tab-bar">
+    <button class="tab-item active" data-tab="today"><span class="tab-icon">⚡</span><span>Учить</span></button>
+    <button class="tab-item" data-tab="dict"><span class="tab-icon">📖</span><span>Словарь</span></button>
+    <button class="tab-item" data-tab="stats"><span class="tab-icon">📊</span><span>Прогресс</span></button>
+    <button class="tab-item" data-tab="data"><span class="tab-icon">⚙️</span><span>База</span></button>
+  </nav>
+</div>
+
+<script>
+const COLUMNS = [
+  "entry_id","headword_or_chunk","pos","cefr_level","sense_index","unit_type",
+  "source_tags","coca_metrics","subtlex_us_zipf_cd","ipa_us_arpabet","audio_tts_ref",
+  "en_definition","ru_translation","context_sentence_en","context_translation_ru",
+  "collocations_patterns","register_us_uk_note","l1_interference_note","srs_deck_tags"
+];
+const DB_NAME = "AmEVocabSRS_DB";
+const DB_VERSION = 1;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+let db = null;
+let appState = {
+  lexicon: {}, cards: {},
+  settings: { newLimit: 15, retention: 0.88, voiceURI: "", autoPlay: true },
+  dailyStats: { date: getTodayKey(), newIntroduced: 0, reviewsDone: 0 }
+};
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function getNextMorningTimestamp() {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0); return d.getTime();
+}
+function rowToEntry(arr) {
+  const obj = {}; COLUMNS.forEach((col, i) => { obj[col] = (arr[i] || "").trim(); }); return obj;
+}
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if (!database.objectStoreNames.contains("lexicon")) database.createObjectStore("lexicon", { keyPath: "entry_id" });
+      if (!database.objectStoreNames.contains("cards")) database.createObjectStore("cards", { keyPath: "id" });
+      if (!database.objectStoreNames.contains("meta")) database.createObjectStore("meta", { keyPath: "key" });
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+function idbGetAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+function idbPutBatch(storeName, items) {
+  return new Promise((resolve, reject) => {
+    if (!items || items.length === 0) return resolve();
+    const tx = db.transaction(storeName, "readwrite");
+    const store = tx.objectStore(storeName);
+    items.forEach(item => store.put(item));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function idbSaveMeta() {
+  return idbPutBatch("meta", [
+    { key: "settings", value: appState.settings },
+    { key: "dailyStats", value: appState.dailyStats }
+  ]);
+}
+function createCardStub(entryId, mode) {
+  return { id: `${entryId}::${mode}`, entryId, mode, state: "new", s: 0, d: 5.0, due: 0, lastReview: 0, reps: 0, lapses: 0, buriedUntil: 0, suspended: false };
+}
+async function mergeEntriesIntoDB(entriesArray) {
+  const lexToPut = [], cardsToPut = [];
+  entriesArray.forEach(raw => {
+    const entry = Array.isArray(raw) ? rowToEntry(raw) : raw;
+    if (!entry || !entry.entry_id || !entry.headword_or_chunk) return;
+    appState.lexicon[entry.entry_id] = entry;
+    lexToPut.push(entry);
+    ["R", "P"].forEach(mode => {
+      const cid = `${entry.entry_id}::${mode}`;
+      if (!appState.cards[cid]) {
+        const stub = createCardStub(entry.entry_id, mode);
+        appState.cards[cid] = stub;
+        cardsToPut.push(stub);
+      }
+    });
+  });
+  await idbPutBatch("lexicon", lexToPut);
+  await idbPutBatch("cards", cardsToPut);
+  return lexToPut.length;
+}
+async function initAppStorage() {
+  db = await openDatabase();
+  const [lexRows, cardRows, metaRows] = await Promise.all([idbGetAll("lexicon"), idbGetAll("cards"), idbGetAll("meta")]);
+  lexRows.forEach(e => { appState.lexicon[e.entry_id] = e; });
+  cardRows.forEach(c => { appState.cards[c.id] = c; });
+  metaRows.forEach(m => {
+    if (m.key === "settings") appState.settings = { ...appState.settings, ...m.value };
+    if (m.key === "dailyStats") appState.dailyStats = { ...appState.dailyStats, ...m.value };
+  });
+  const syncEl = document.getElementById("sync-status");
+  try {
+    const resp = await fetch("./lexicon.json", { cache: "no-cache" });
+    if (resp.ok) {
+      const payload = await resp.json();
+      const entries = Array.isArray(payload) ? payload : (payload.entries || []);
+      if (entries.length > 0) {
+        await mergeEntriesIntoDB(entries);
+        syncEl.textContent = `● База: ${Object.keys(appState.lexicon).length} слов`;
+      }
+    }
+  } catch (err) {
+    syncEl.textContent = `● Офлайн (${Object.keys(appState.lexicon).length} слов)`;
+    syncEl.style.color = "var(--accent)";
+  }
+  const today = getTodayKey();
+  if (appState.dailyStats.date !== today) {
+    appState.dailyStats = { date: today, newIntroduced: 0, reviewsDone: 0 };
+    await idbSaveMeta();
+  }
+}
+function fsrsRetrievability(elapsedDays, stability) {
+  return stability <= 0 ? 0 : Math.pow(1 + (19 / 81) * (elapsedDays / stability), -0.5);
+}
+function fsrsNextIntervalDays(stability, retention) {
+  return Math.max(1, Math.round((81 / 19) * stability * (Math.pow(retention, -2) - 1)));
+}
+function simulateGrade(card, grade, retention) {
+  const now = Date.now(), c = { ...card };
+  const initS = { 1: 0.4, 2: 1.2, 3: 3.0, 4: 7.0 }, initD = { 1: 7.2, 2: 6.1, 3: 5.0, 4: 3.5 };
+  if (c.state === "new") {
+    c.d = initD[grade]; c.s = initS[grade]; c.reps = 1;
+    if (grade === 1) { c.state = "learning"; c.due = now + 10 * 60 * 1000; return { card: c, label: "10м" }; }
+    c.state = "review"; const ivl = fsrsNextIntervalDays(c.s, retention); c.due = now + ivl * DAY_MS; return { card: c, label: `${ivl}д` };
+  }
+  if (c.state === "learning" || c.state === "relearning") {
+    if (grade === 1) { c.due = now + 10 * 60 * 1000; return { card: c, label: "10м" }; }
+    c.state = "review"; c.s = Math.max(1.0, c.s * (grade === 2 ? 0.8 : grade === 3 ? 1.2 : 1.8));
+    const ivl = fsrsNextIntervalDays(c.s, retention); c.due = now + ivl * DAY_MS; return { card: c, label: `${ivl}д` };
+  }
+  const elapsedDays = Math.max(0.1, (now - (c.lastReview || now - DAY_MS)) / DAY_MS);
+  const r = fsrsRetrievability(elapsedDays, Math.max(0.5, c.s));
+  const nextD = Math.min(10, Math.max(1, c.d - 0.7 * (grade - 3)));
+  c.d = Number((0.9 * nextD + 0.1 * 5.0).toFixed(2)); c.reps += 1;
+  if (grade === 1) {
+    c.lapses += 1; c.state = "relearning";
+    c.s = Number(Math.max(0.5, 0.25 * Math.pow(c.s, 0.8) * Math.pow(11 - c.d, 0.2)).toFixed(2));
+    c.due = now + 10 * 60 * 1000; if (c.lapses >= 8) c.suspended = true; return { card: c, label: "10м" };
+  }
+  const mult = grade === 2 ? 0.65 : grade === 3 ? 1.0 : 1.35;
+  const growth = 1 + 11 * (11 - c.d) * Math.pow(c.s, -0.2) * (Math.exp(0.9 * (1 - r)) - 1) * mult;
+  c.s = Number(Math.max(c.s + 0.1, c.s * growth).toFixed(2));
+  const ivl = fsrsNextIntervalDays(c.s, retention); c.due = now + ivl * DAY_MS; return { card: c, label: `${ivl}д` };
+}
+
+let activeFilter = "ALL", sessionQueue = [], sessionTotalInitial = 0, sessionCompleted = 0, currentCard = null, hintStep = 0;
+
+function matchesFilter(entry, filter) {
+  if (filter === "ALL") return true;
+  if (["A2","B1","B2"].includes(filter)) return entry.cefr_level === filter;
+  if (filter === "PV") return entry.unit_type === "pv";
+  if (filter === "TRAP") return (entry.srs_deck_tags || "").includes("false_friend");
+  return true;
+}
+function buildDueBuckets(filter = activeFilter) {
+  const now = Date.now(), learning = [], review = [], newCards = [];
+  Object.values(appState.cards).forEach(card => {
+    if (card.suspended || (card.buriedUntil && card.buriedUntil > now)) return;
+    const entry = appState.lexicon[card.entryId];
+    if (!entry || !matchesFilter(entry, filter)) return;
+    if (card.state === "learning" || card.state === "relearning") { if (card.due <= now + 15 * 60 * 1000) learning.push(card); }
+    else if (card.state === "review") { if (card.due <= now) review.push(card); }
+    else if (card.state === "new") {
+      if (entry.sense_index === "S2") {
+        const s1Rec = appState.cards[`${entry.entry_id.replace("-S2", "-S1")}::R`];
+        if (s1Rec && s1Rec.s < 5) return;
+      }
+      newCards.push(card);
+    }
+  });
+  review.sort((a, b) => fsrsRetrievability((now - a.lastReview) / DAY_MS, a.s) - fsrsRetrievability((now - b.lastReview) / DAY_MS, b.s));
+  const rem = Math.max(0, appState.settings.newLimit - appState.dailyStats.newIntroduced);
+  const newR = newCards.filter(c => c.mode === "R");
+  const newP = newCards.filter(c => c.mode === "P" && appState.cards[`${c.entryId}::R`]?.state !== "new");
+  return { learning, review, newCards: [...newR, ...newP].sort(() => Math.random() - 0.5).slice(0, rem) };
+}
+
+let availableVoices = [];
+function populateVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const all = window.speechSynthesis.getVoices();
+  const us = all.filter(v => v.lang.toLowerCase().includes("en-us") || v.lang.toLowerCase().includes("en_us"));
+  availableVoices = us.length > 0 ? us : all.filter(v => v.lang.toLowerCase().startsWith("en"));
+  const sel = document.getElementById("set-voice");
+  if (!sel) return;
+  sel.innerHTML = `<option value="">Авто (iOS en-US)</option>`;
+  availableVoices.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v.voiceURI; opt.textContent = `${v.name} (${v.lang})`;
+    if (v.voiceURI === appState.settings.voiceURI) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+if ("speechSynthesis" in window) { populateVoices(); window.speechSynthesis.onvoiceschanged = populateVoices; }
+
+function speakUS(text, rate = 1.0) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const cleanText = text.replace(/\{\{c1::(.*?)\}\}/g, "$1").replace(/<[^>]+>/g, "");
+  const utter = new SpeechSynthesisUtterance(cleanText);
+  utter.lang = "en-US"; utter.rate = rate;
+  if (availableVoices.length === 0) populateVoices();
+  let chosen = availableVoices.find(v => v.voiceURI === appState.settings.voiceURI);
+  if (!chosen) {
+    const pref = ["Ava", "Samantha", "Allison", "Alex", "Aaron", "Nicky", "Enhanced", "Premium"];
+    chosen = availableVoices.find(v => pref.some(p => v.name.includes(p))) || availableVoices[0];
+  }
+  if (chosen) utter.voice = chosen;
+  window.speechSynthesis.speak(utter);
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast"); el.textContent = msg; el.style.display = "block";
+  clearTimeout(el._timer); el._timer = setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+function switchTab(tabName) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".tab-item").forEach(t => t.classList.remove("active"));
+  const tabBar = document.getElementById("bottom-tab-bar");
+  if (tabName === "study") { document.getElementById("view-study").classList.add("active"); tabBar.classList.add("hidden"); }
+  else {
+    document.getElementById(`view-${tabName}`).classList.add("active");
+    document.querySelector(`.tab-item[data-tab="${tabName}"]`)?.classList.add("active");
+    tabBar.classList.remove("hidden");
+    if (tabName === "today") refreshDashboard();
+    if (tabName === "dict") renderDictionary();
+    if (tabName === "stats") renderAnalytics();
+  }
+}
+function refreshDashboard() {
+  const { learning, review, newCards } = buildDueBuckets(activeFilter);
+  document.getElementById("stat-due-new").textContent = newCards.length;
+  document.getElementById("stat-due-lrn").textContent = learning.length;
+  document.getElementById("stat-due-rev").textContent = review.length;
+  document.getElementById("home-db-badge").textContent = `${Object.keys(appState.lexicon).length} слов • A2–B2`;
+  const total = newCards.length + learning.length + review.length;
+  const btn = document.getElementById("btn-start-session");
+  if (total === 0) { btn.disabled = true; btn.textContent = "На сегодня всё выполнено ✓"; }
+  else { btn.disabled = false; btn.textContent = `Учить (${total} карт • ~${Math.max(1, Math.round(total * 0.28))} мин)`; }
+}
+function startStudySession() {
+  const { learning, review, newCards } = buildDueBuckets(activeFilter);
+  const mixed = [...learning], revCopy = [...review], newCopy = [...newCards];
+  while (revCopy.length > 0 || newCopy.length > 0) {
+    if (revCopy.length > 0) mixed.push(revCopy.shift());
+    if (revCopy.length > 0) mixed.push(revCopy.shift());
+    if (newCopy.length > 0) mixed.push(newCopy.shift());
+  }
+  if (mixed.length === 0) return showToast("Нет карточек к повторению");
+  sessionQueue = mixed; sessionTotalInitial = mixed.length; sessionCompleted = 0;
+  switchTab("study"); renderNextCard();
+}
+function formatSentenceHighlighted(s) { return s.replace(/\{\{c1::(.*?)\}\}/g, '<span class="hl-word">$1</span>'); }
+function formatSentenceCloze(s, rev = 0) {
+  return s.replace(/\{\{c1::(.*?)\}\}/g, (_, t) => {
+    if (rev <= 0) return '<span class="cloze-blank">[...]</span>';
+    return `<span class="cloze-blank">${t.split(" ").map(w => w.length <= rev ? w : w.slice(0, rev) + "_".repeat(Math.min(6, w.length - rev))).join(" ")}</span>`;
+  });
+}
+function renderNextCard() {
+  if (sessionQueue.length === 0) { showToast("Сессия завершена!"); switchTab("today"); return; }
+  currentCard = sessionQueue[0]; hintStep = 0;
+  const entry = appState.lexicon[currentCard.entryId], isRec = currentCard.mode === "R";
+  document.getElementById("q-new-cnt").textContent = `${sessionQueue.filter(c => c.state === "new").length} нов`;
+  document.getElementById("q-lrn-cnt").textContent = `${sessionQueue.filter(c => c.state === "learning" || c.state === "relearning").length} уч`;
+  document.getElementById("q-rev-cnt").textContent = `${sessionQueue.filter(c => c.state === "review").length} повт`;
+  document.getElementById("session-progress").style.width = `${Math.min(100, Math.round((sessionCompleted / Math.max(1, sessionTotalInitial)) * 100))}%`;
+  document.getElementById("c-cefr").textContent = entry.cefr_level;
+  document.getElementById("c-pos").textContent = `${entry.pos} • ${entry.sense_index}`;
+  const modeEl = document.getElementById("c-mode");
+  modeEl.textContent = isRec ? "Рецепция" : "Продукция";
+  modeEl.style.color = isRec ? "#38BDF8" : "#C084FC";
+  modeEl.style.background = isRec ? "rgba(56, 189, 248, 0.14)" : "rgba(192, 132, 252, 0.14)";
+  document.getElementById("card-back-content").style.display = "none";
+  document.getElementById("zone-reveal").style.display = "flex";
+  document.getElementById("zone-ratings").style.display = "none";
+  const frontEl = document.getElementById("card-front-content"), hintBtn = document.getElementById("btn-hint");
+  if (isRec) {
+    hintBtn.style.display = "none";
+    frontEl.innerHTML = `<div class="headword">${entry.headword_or_chunk}</div><div class="ipa">${entry.ipa_us_arpabet}</div><div class="context-box">${formatSentenceHighlighted(entry.context_sentence_en)}</div>`;
+    if (appState.settings.autoPlay) setTimeout(() => speakUS(entry.headword_or_chunk, 1.0), 120);
+  } else {
+    hintBtn.style.display = "inline-block";
+    frontEl.innerHTML = `<div class="headword" style="font-size:25px;">${entry.ru_translation}</div><div class="ipa" style="font-family:var(--font-sans);font-size:13px;">Вспомните американское слово/фразу</div><div class="context-box" id="cloze-container">${formatSentenceCloze(entry.context_sentence_en, 0)}</div>`;
+  }
+}
+function revealAnswer() {
+  if (!currentCard) return;
+  const entry = appState.lexicon[currentCard.entryId], isRec = currentCard.mode === "R";
+  if (!isRec) {
+    document.getElementById("card-front-content").innerHTML = `<div class="headword">${entry.headword_or_chunk}</div><div class="ipa">${entry.ipa_us_arpabet}</div><div class="context-box">${formatSentenceHighlighted(entry.context_sentence_en)}</div>`;
+    if (appState.settings.autoPlay) speakUS(entry.headword_or_chunk, 1.0);
+  } else if (appState.settings.autoPlay) speakUS(entry.context_sentence_en, 1.0);
+  document.getElementById("b-ru").textContent = entry.ru_translation;
+  document.getElementById("b-def").textContent = entry.en_definition;
+  document.getElementById("b-ru-ctx").textContent = `«${entry.context_translation_ru}»`;
+  const l1El = document.getElementById("b-l1-alert");
+  if (entry.l1_interference_note) { l1El.style.display = "block"; l1El.innerHTML = `⚠️ <b>Внимание:</b> ${entry.l1_interference_note}`; }
+  else l1El.style.display = "none";
+  document.getElementById("b-meta-drawer").innerHTML = `<div class="meta-row"><strong>Коллокации:</strong> ${entry.collocations_patterns || "—"}</div><div class="meta-row"><strong>Регистр:</strong> ${entry.register_us_uk_note || "—"}</div><div class="meta-row"><strong>Частотность:</strong> ${entry.coca_metrics || "—"} • ${entry.subtlex_us_zipf_cd || ""}</div>`;
+  const ret = Number(appState.settings.retention);
+  [1, 2, 3, 4].forEach(g => { document.getElementById(`ivl-${g}`).textContent = simulateGrade(currentCard, g, ret).label; });
+  document.getElementById("card-back-content").style.display = "block";
+  document.getElementById("zone-reveal").style.display = "none";
+  document.getElementById("zone-ratings").style.display = "grid";
+}
+async function gradeCurrentCard(grade) {
+  if (!currentCard) return;
+  const now = Date.now(), ret = Number(appState.settings.retention), wasNew = currentCard.state === "new";
+  const { card: updated } = simulateGrade(currentCard, grade, ret);
+  updated.lastReview = now; appState.cards[updated.id] = updated;
+  const toSave = [updated], sibId = `${updated.entryId}::${updated.mode === "R" ? "P" : "R"}`;
+  if (appState.cards[sibId]) { appState.cards[sibId].buriedUntil = getNextMorningTimestamp(); toSave.push(appState.cards[sibId]); }
+  if (wasNew) appState.dailyStats.newIntroduced += 1;
+  appState.dailyStats.reviewsDone += 1;
+  sessionQueue.shift();
+  if (updated.suspended) { showToast("Leech (8 срывов) на паузе"); sessionCompleted += 1; }
+  else if (grade === 1) sessionQueue.splice(Math.min(sessionQueue.length, 3), 0, updated);
+  else sessionCompleted += 1;
+  await Promise.all([idbPutBatch("cards", toSave), idbSaveMeta()]);
+  renderNextCard();
+}
+function renderDictionary() {
+  const q = (document.getElementById("dict-search").value || "").toLowerCase().trim();
+  const entries = Object.values(appState.lexicon);
+  document.getElementById("dict-total-badge").textContent = `${entries.length} записей`;
+  const filtered = entries.filter(e => !q || e.headword_or_chunk.toLowerCase().includes(q) || e.ru_translation.toLowerCase().includes(q) || (e.srs_deck_tags || "").toLowerCase().includes(q) || e.cefr_level.toLowerCase() === q);
+  document.getElementById("dict-list").innerHTML = filtered.slice(0, 150).map(e => {
+    const cR = appState.cards[`${e.entry_id}::R`], cP = appState.cards[`${e.entry_id}::P`];
+    return `<div class="dict-item"><div class="dict-top"><div><div class="dict-word">${e.headword_or_chunk} <span style="font-size:12px;color:var(--accent);">${e.cefr_level} • ${e.pos}</span></div><div class="dict-ru">${e.ru_translation}</div></div><button class="audio-btn" onclick="speakUS('${e.headword_or_chunk.replace(/'/g, "\\'")}', 1.0)">🔊</button></div><div class="dict-sub"><span>S: R=${cR?.s || 0}д / P=${cP?.s || 0}д • ${e.ipa_us_arpabet}</span></div></div>`;
+  }).join("");
+}
+function renderAnalytics() {
+  const lvls = { A2: { t: 0, l: 0 }, B1: { t: 0, l: 0 }, B2: { t: 0, l: 0 } };
+  Object.values(appState.lexicon).forEach(e => { if (lvls[e.cefr_level]) { lvls[e.cefr_level].t += 1; if (appState.cards[`${e.entry_id}::R`]?.state === "review") lvls[e.cefr_level].l += 1; } });
+  ["A2", "B1", "B2"].forEach(k => {
+    const pct = lvls[k].t ? Math.round((lvls[k].l / lvls[k].t) * 100) : 0;
+    document.getElementById(`lvl-${k.toLowerCase()}-txt`).textContent = `${lvls[k].l} / ${lvls[k].t} (${pct}%)`;
+    document.getElementById(`lvl-${k.toLowerCase()}-bar`).style.width = `${pct}%`;
+  });
+  const all = Object.values(appState.cards);
+  document.getElementById("st-total-cards").textContent = all.length;
+  document.getElementById("st-mature-cards").textContent = all.filter(c => c.s >= 7).length;
+  document.getElementById("st-leech-cards").textContent = all.filter(c => c.suspended).length;
+}
+function exportTSV() {
+  const header = ["#separator:tab", "#html:true", "#notetype:EN_AmE_Vocab_19F", "#deck:English_AmE::A2_B2", "#tags column:19", `#columns:${COLUMNS.join("\t")}`].join("\n");
+  const rows = Object.values(appState.lexicon).map(e => COLUMNS.map(c => (e[c] || "").replace(/\t|\r|\n/g, " ")).join("\t"));
+  const blob = new Blob(["\uFEFF" + header + "\n" + rows.join("\n")], { type: "text/tab-separated-values;charset=utf-8;" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `AmE_Vocab_${getTodayKey()}.tsv`; a.click();
+}
+async function parseAndImportRawText(rawText) {
+  const trimmed = rawText.trim();
+  if (!trimmed) return 0;
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    const parsed = JSON.parse(trimmed);
+    const list = Array.isArray(parsed) ? parsed : (parsed.entries || Object.values(parsed.lexicon || {}));
+    return await mergeEntriesIntoDB(list);
+  }
+  const rows = trimmed.split(/\r?\n/).filter(l => l.trim() && !l.startsWith("#")).map(l => l.split("\t")).filter(c => c.length >= 13 && c[0].trim() !== "entry_id").map(rowToEntry);
+  return await mergeEntriesIntoDB(rows);
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  await initAppStorage();
+  document.getElementById("set-new-limit").value = appState.settings.newLimit;
+  document.getElementById("set-retention").value = String(appState.settings.retention);
+  document.getElementById("set-autoplay").checked = appState.settings.autoPlay;
+  document.querySelectorAll(".tab-item").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  document.querySelectorAll("#deck-filters .chip").forEach(c => c.addEventListener("click", () => {
+    document.querySelectorAll("#deck-filters .chip").forEach(x => x.classList.remove("active"));
+    c.classList.add("active"); activeFilter = c.dataset.filter; refreshDashboard();
+  }));
+  document.getElementById("btn-start-session").addEventListener("click", startStudySession);
+  document.getElementById("btn-exit-study").addEventListener("click", () => { window.speechSynthesis?.cancel(); switchTab("today"); });
+  document.getElementById("btn-show-answer").addEventListener("click", revealAnswer);
+  document.getElementById("btn-hint").addEventListener("click", () => {
+    if (!currentCard || currentCard.mode !== "P") return;
+    hintStep += 1;
+    document.getElementById("cloze-container").innerHTML = formatSentenceCloze(appState.lexicon[currentCard.entryId].context_sentence_en, hintStep);
+  });
+  document.querySelectorAll(".rate-btn").forEach(b => b.addEventListener("click", () => gradeCurrentCard(Number(b.dataset.grade))));
+  document.getElementById("btn-play-word").addEventListener("click", () => currentCard && speakUS(appState.lexicon[currentCard.entryId].headword_or_chunk, 1.0));
+  document.getElementById("btn-play-slow").addEventListener("click", () => {
+    if (!currentCard) return;
+    const e = appState.lexicon[currentCard.entryId];
+    speakUS(document.getElementById("card-back-content").style.display === "block" ? e.context_sentence_en : e.headword_or_chunk, 0.78);
+  });
+  document.getElementById("btn-toggle-meta").addEventListener("click", () => {
+    const open = document.getElementById("b-meta-drawer").classList.toggle("open");
+    document.getElementById("acc-arrow").textContent = open ? "▴" : "▾";
+  });
+  document.getElementById("dict-search").addEventListener("input", renderDictionary);
+  document.getElementById("set-new-limit").addEventListener("change", async e => { appState.settings.newLimit = Math.max(1, Number(e.target.value) || 15); await idbSaveMeta(); refreshDashboard(); });
+  document.getElementById("set-retention").addEventListener("change", async e => { appState.settings.retention = Number(e.target.value); await idbSaveMeta(); });
+  document.getElementById("set-voice").addEventListener("change", async e => { appState.settings.voiceURI = e.target.value; await idbSaveMeta(); speakUS("Voice selected", 1.0); });
+  document.getElementById("set-autoplay").addEventListener("change", async e => { appState.settings.autoPlay = e.target.checked; await idbSaveMeta(); });
+  const fp = document.getElementById("file-picker");
+  document.getElementById("btn-pick-file").addEventListener("click", () => fp.click());
+  fp.addEventListener("change", async e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const count = await parseAndImportRawText(await f.text()); refreshDashboard(); showToast(`Загружено: ${count}`); fp.value = "";
+  });
+  document.getElementById("btn-import-tsv-text").addEventListener("click", async () => {
+    const count = await parseAndImportRawText(document.getElementById("tsv-area").value); refreshDashboard(); showToast(`Импортировано: ${count}`);
+  });
+  document.getElementById("btn-export-tsv").addEventListener("click", exportTSV);
+  document.getElementById("btn-export-json").addEventListener("click", () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" }));
+    a.download = `AmE_SRS_Backup_${getTodayKey()}.json`; a.click();
+  });
+  document.getElementById("btn-reset-all").addEventListener("click", async () => {
+    if (confirm("Сбросить весь прогресс интервалов FSRS?")) {
+      const resetCards = Object.keys(appState.lexicon).flatMap(eid => [createCardStub(eid, "R"), createCardStub(eid, "P")]);
+      appState.cards = {}; resetCards.forEach(c => { appState.cards[c.id] = c; });
+      await idbPutBatch("cards", resetCards); refreshDashboard(); showToast("Прогресс сброшен");
+    }
+  });
+  refreshDashboard();
+});
+</script>
+</body>
+</html>
